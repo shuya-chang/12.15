@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="Neon Snake 霓虹貪食蛇 — 現代深色科技風的 HTML5 貪食蛇網頁遊戲，支援鍵盤與手機觸控、最高分紀錄與自動加速。" />
+  <meta name="theme-color" content="#04070f" />
+  <title>Neon Snake｜霓虹貪食蛇</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="preload" href="assets/fonts/orbitron-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/fonts/rajdhani-600-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="style.css" />
+  <script src="game.js" defer></script>
+</head>
+<body>
+  <noscript>
+    <div class="noscript">請啟用 JavaScript 才能遊玩 Neon Snake。</div>
+  </noscript>
+
+  <!-- Inline icon sprite -->
+  <svg class="svg-sprite" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="icon-logo" viewBox="0 0 48 48">
+        <path d="M34 12H19.5a7.25 7.25 0 0 0 0 14.5h9a7.25 7.25 0 0 1 0 14.5H14" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="33.2" cy="10.7" r="1.7" fill="#04212b"/>
+        <circle cx="36.4" cy="24.5" r="3.4" fill="#ff4d8f"/>
+      </symbol>
+      <symbol id="icon-play" viewBox="0 0 24 24">
+        <path d="M8 5.4v13.2a1 1 0 0 0 1.52.85l10.5-6.6a1 1 0 0 0 0-1.7L9.52 4.55A1 1 0 0 0 8 5.4Z" fill="currentColor"/>
+      </symbol>
+      <symbol id="icon-pause" viewBox="0 0 24 24">
+        <rect x="6" y="5" width="4" height="14" rx="1.3" fill="currentColor"/>
+        <rect x="14" y="5" width="4" height="14" rx="1.3" fill="currentColor"/>
+      </symbol>
+      <symbol id="icon-restart" viewBox="0 0 24 24">
+        <path d="M20 11a8 8 0 1 0-2.35 6.3" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+        <path d="M20 4.8v6.2h-6.2" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="icon-sound-on" viewBox="0 0 24 24">
+        <path d="M4 9.4v5.2h3.5l4.7 3.9V5.5L7.5 9.4H4Z" fill="currentColor"/>
+        <path d="M15.4 8.7a4.8 4.8 0 0 1 0 6.6M18.2 6a8.6 8.6 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="icon-sound-off" viewBox="0 0 24 24">
+        <path d="M4 9.4v5.2h3.5l4.7 3.9V5.5L7.5 9.4H4Z" fill="currentColor"/>
+        <path d="m15.6 9.2 5 5.6M20.6 9.2l-5 5.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="icon-bolt" viewBox="0 0 24 24">
+        <path d="M13.2 2.5 5 13.2h5.2L9.8 21.5 19 10.4h-5.4l-.4-7.9Z" fill="currentColor"/>
+      </symbol>
+      <symbol id="icon-crown" viewBox="0 0 24 24">
+        <path d="M4 17.2 3 7.6l5 4L12 5l4 6.6 5-4-1 9.6H4Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
+        <path d="M5 20.4h14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="icon-arrow" viewBox="0 0 24 24">
+        <path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="icon-star" viewBox="0 0 24 24">
+        <path d="m12 3 2.7 5.7 6.3.9-4.6 4.4 1.2 6.2L12 17.2 6.4 20.2 7.6 14 3 9.6l6.3-.9L12 3Z" fill="currentColor"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <div class="ambient" aria-hidden="true">
+    <span class="orb orb--cyan"></span>
+    <span class="orb orb--magenta"></span>
+    <span class="grid-floor"></span>
+  </div>
+
+  <div class="app" id="app" data-state="idle">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg><use href="#icon-logo"></use></svg>
+        </span>
+        <div class="brand-text">
+          <p class="brand-kicker">ARCADE PROTOCOL <span>//</span> 01</p>
+          <h1>NEON <span>SNAKE</span></h1>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <div class="live-chip" id="liveChip" aria-hidden="true">
+          <span class="live-dot"></span>
+          <span id="chipText">待機中</span>
+        </div>
+        <button class="sound-btn" id="soundToggle" type="button" aria-pressed="true" aria-label="關閉音效" title="音效開關">
+          <svg class="sound-icon sound-icon--on" aria-hidden="true"><use href="#icon-sound-on"></use></svg>
+          <svg class="sound-icon sound-icon--off" aria-hidden="true"><use href="#icon-sound-off"></use></svg>
+          <span class="sound-label" id="soundLabel">音效 ON</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="stage-card" aria-label="遊戲區">
+        <div class="hud">
+          <div class="hud-card hud-card--score">
+            <span class="hud-label">
+              <svg class="hud-icon" aria-hidden="true"><use href="#icon-bolt"></use></svg>
+              分數 <em>SCORE</em>
+            </span>
+            <strong class="hud-value" id="scoreValue">0000</strong>
+          </div>
+          <div class="hud-card hud-card--best">
+            <span class="hud-label">
+              <svg class="hud-icon" aria-hidden="true"><use href="#icon-crown"></use></svg>
+              最高分 <em>BEST</em>
+            </span>
+            <strong class="hud-value hud-value--gold" id="bestValue">0000</strong>
+          </div>
+          <div class="hud-card hud-card--status">
+            <span class="hud-label">
+              狀態 <em>STATUS</em>
+              <span class="hud-sub" id="statusSub">STANDBY</span>
+            </span>
+            <strong class="hud-status" id="statusValue">
+              <i class="status-dot" aria-hidden="true"></i>
+              <span id="statusText">待機中</span>
+            </strong>
+          </div>
+        </div>
+
+        <div class="board-shell" id="boardShell">
+          <canvas id="gameCanvas" width="720" height="720" tabindex="0" aria-label="貪食蛇遊戲區域。使用方向鍵、WASD、畫面上的方向按鈕，或在遊戲區滑動來控制蛇。">
+            你的瀏覽器不支援 Canvas，請改用較新的瀏覽器。
+          </canvas>
+          <div class="board-vignette" aria-hidden="true"></div>
+
+          <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="startTitle">
+            <!-- Start screen -->
+            <section class="screen screen--start" id="screenStart">
+              <div class="screen-emblem" aria-hidden="true">
+                <span class="emblem-ring"></span>
+                <svg class="emblem-icon"><use href="#icon-logo"></use></svg>
+              </div>
+              <p class="screen-tag">SYSTEM READY <span>•</span> 24 × 24 GRID</p>
+              <h2 class="screen-title screen-title--hero" id="startTitle">NEON <span>SNAKE</span></h2>
+              <p class="screen-subtitle">霓虹貪食蛇</p>
+              <p class="screen-desc">吞噬能量核心，讓蛇身不斷進化。<br>小心別撞上牆壁或自己的尾巴。</p>
+              <button class="btn btn-primary btn-xl" id="startBtn" type="button">
+                <svg class="btn-icon" aria-hidden="true"><use href="#icon-play"></use></svg>
+                <span>開始遊戲</span>
+              </button>
+              <p class="screen-hint">
+                <span class="hint-desktop">按 <kbd>Enter</kbd> 或 <kbd>Space</kbd> 開始</span>
+                <span class="hint-touch">點擊按鈕，展開霓虹進化</span>
+              </p>
+            </section>
+
+            <!-- Pause screen -->
+            <section class="screen" id="screenPause" hidden>
+              <p class="screen-tag screen-tag--amber">SYSTEM HOLD <span>•</span> PAUSED</p>
+              <div class="pause-glyph" aria-hidden="true"><span></span><span></span></div>
+              <h2 class="screen-title" id="pauseTitle">遊戲已暫停</h2>
+              <p class="screen-desc">目前分數 <strong class="inline-score" id="pauseScore">0000</strong>，蛇的移動已凍結。</p>
+              <div class="screen-actions">
+                <button class="btn btn-primary btn-xl" id="resumeBtn" type="button">
+                  <svg class="btn-icon" aria-hidden="true"><use href="#icon-play"></use></svg>
+                  <span>繼續遊戲</span>
+                </button>
+                <button class="btn btn-ghost btn-xl" id="pauseRestartBtn" type="button">
+                  <svg class="btn-icon" aria-hidden="true"><use href="#icon-restart"></use></svg>
+                  <span>重新開始</span>
+                </button>
+              </div>
+              <p class="screen-hint">
+                <span class="hint-desktop">按 <kbd>Space</kbd> 或 <kbd>P</kbd> 繼續</span>
+                <span class="hint-touch">點擊「繼續遊戲」回到戰場</span>
+              </p>
+            </section>
+
+            <!-- Game over screen -->
+            <section class="screen" id="screenOver" hidden>
+              <p class="screen-tag screen-tag--danger">SIGNAL LOST <span>•</span> GAME OVER</p>
+              <h2 class="screen-title screen-title--danger" id="overTitle">GAME <span>OVER</span></h2>
+              <p class="screen-subtitle">遊戲結束</p>
+              <div class="result-grid">
+                <div class="result-item result-item--final">
+                  <span>最終分數 <em>FINAL</em></span>
+                  <strong id="finalScore">0000</strong>
+                </div>
+                <div class="result-item">
+                  <span>最高紀錄 <em>BEST</em></span>
+                  <strong id="finalBest">0000</strong>
+                </div>
+              </div>
+              <p class="record-badge" id="recordBadge" hidden>
+                <svg class="badge-icon" aria-hidden="true"><use href="#icon-star"></use></svg>
+                NEW RECORD <span>新紀錄！</span>
+              </p>
+              <button class="btn btn-primary btn-xl" id="playAgainBtn" type="button">
+                <svg class="btn-icon" aria-hidden="true"><use href="#icon-restart"></use></svg>
+                <span>再玩一次</span>
+              </button>
+              <p class="screen-hint">
+                <span class="hint-desktop">按 <kbd>Enter</kbd> 重新挑戰</span>
+                <span class="hint-touch">再來一局，突破最高紀錄！</span>
+              </p>
+            </section>
+          </div>
+        </div>
+
+        <div class="stage-footer">
+          <div class="legend" aria-label="遊戲圖例">
+            <span class="legend-item"><i class="legend-dot legend-dot--snake"></i>霓虹蛇</span>
+            <span class="legend-item"><i class="legend-dot legend-dot--food"></i>能量核心 <b>+10</b></span>
+          </div>
+          <div class="stage-actions">
+            <button class="btn btn-secondary btn-sm" id="pauseToggle" type="button" disabled aria-label="暫停遊戲">
+              <svg class="btn-icon icon-pause" aria-hidden="true"><use href="#icon-pause"></use></svg>
+              <svg class="btn-icon icon-play" aria-hidden="true"><use href="#icon-play"></use></svg>
+              <span id="pauseToggleLabel">暫停</span>
+            </button>
+            <button class="btn btn-secondary btn-sm" id="restartBtn" type="button" aria-label="重新開始遊戲">
+              <svg class="btn-icon" aria-hidden="true"><use href="#icon-restart"></use></svg>
+              <span>重新開始</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="side-panel" aria-label="控制與規則">
+        <section class="panel nav-panel" aria-labelledby="navTitle">
+          <div class="panel-head">
+            <div>
+              <p class="panel-kicker">NAVIGATION</p>
+              <h2 id="navTitle">方向控制</h2>
+            </div>
+            <span class="panel-index" aria-hidden="true">01</span>
+          </div>
+
+          <div class="dpad" role="group" aria-label="方向控制按鈕">
+            <button class="dpad-btn dpad-btn--up" type="button" data-dir="up" aria-label="向上移動">
+              <svg aria-hidden="true"><use href="#icon-arrow"></use></svg>
+            </button>
+            <button class="dpad-btn dpad-btn--left" type="button" data-dir="left" aria-label="向左移動">
+              <svg aria-hidden="true"><use href="#icon-arrow"></use></svg>
+            </button>
+            <div class="dpad-core" aria-hidden="true"><span></span></div>
+            <button class="dpad-btn dpad-btn--right" type="button" data-dir="right" aria-label="向右移動">
+              <svg aria-hidden="true"><use href="#icon-arrow"></use></svg>
+            </button>
+            <button class="dpad-btn dpad-btn--down" type="button" data-dir="down" aria-label="向下移動">
+              <svg aria-hidden="true"><use href="#icon-arrow"></use></svg>
+            </button>
+          </div>
+
+          <p class="nav-hint nav-hint--desktop"><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> 或 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></p>
+          <p class="nav-hint nav-hint--touch">點擊方向鍵，或在遊戲區滑動</p>
+          <p class="nav-note">不能直接反方向移動，連續轉向會自動排入佇列。</p>
+        </section>
+
+        <section class="panel intel-panel" aria-labelledby="intelTitle">
+          <div class="panel-head">
+            <div>
+              <p class="panel-kicker">SYSTEM STATUS</p>
+              <h2 id="intelTitle">速度與規則</h2>
+            </div>
+            <span class="panel-index" aria-hidden="true">02</span>
+          </div>
+
+          <div class="speed-box" id="speedBox">
+            <div class="speed-head">
+              <span class="speed-title">移動速度 <em>SPEED</em></span>
+              <strong class="speed-level" id="speedLabel">LV.1</strong>
+            </div>
+            <div class="speed-bars" id="speedBars" role="img" aria-label="移動速度等級 1，共 8 級">
+              <span class="is-active"></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span></span>
+            </div>
+            <div class="speed-meta">
+              <span id="speedValue">160 ms / 格</span>
+              <span>最高 LV.8</span>
+            </div>
+          </div>
+
+          <dl class="rule-list">
+            <div>
+              <dt><span class="rule-dot rule-dot--pink"></span>能量核心</dt>
+              <dd>+10 分，蛇身 +1 格</dd>
+            </div>
+            <div>
+              <dt><span class="rule-dot rule-dot--cyan"></span>每 3 顆</dt>
+              <dd>速度提升 1 級</dd>
+            </div>
+            <div>
+              <dt><span class="rule-dot rule-dot--danger"></span>碰撞</dt>
+              <dd>撞牆或撞到自己即結束</dd>
+            </div>
+          </dl>
+
+          <div class="shortcut-bar" aria-label="鍵盤快捷鍵">
+            <span><kbd>Space</kbd> 暫停 / 繼續</span>
+            <span><kbd>R</kbd> 重新開始</span>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <footer class="footer">
+      <span>NEON SNAKE <span class="footer-sep">//</span> 24 × 24 GRID</span>
+      <span class="footer-tech">HTML5 CANVAS <span class="footer-sep">·</span> ZERO DEPENDENCIES</span>
+    </footer>
+  </div>
+
+  <div class="sr-only" id="srAnnouncer" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>
